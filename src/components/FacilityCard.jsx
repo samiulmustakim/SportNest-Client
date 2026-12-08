@@ -1,190 +1,113 @@
 "use client";
 
-import { useState, Suspense } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { authClient } from "@/lib/auth-client";
-import axios from "axios";
-import { toast } from "react-toastify";
-import { FcGoogle } from "react-icons/fc";
-import { Eye, EyeOff, ShieldCheck, Sparkles } from "lucide-react";
+import { MapPin, Users, Clock, ArrowUpRight, Sparkles } from "lucide-react";
 
-const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:8000";
-
-function LoginForm() {
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [showPass, setShowPass] = useState(false);
-    const [loading, setLoading] = useState(false);
-
+export default function FacilityCard({ facility, glide = false, index = 0 }) {
+    const { data: session } = authClient.useSession();
     const router = useRouter();
-    const searchParams = useSearchParams();
-    const redirectPath = searchParams.get("redirect") || "/";
 
-    const handleLogin = async (e) => {
-        e.preventDefault();
-        setLoading(true);
-
-        try {
-            const { error } = await authClient.signIn.email({
-                email,
-                password,
-            });
-
-            if (error) {
-                setLoading(false);
-                toast.error(error.message || "Invalid email or password");
-                return;
-            }
-
-            await axios
-                .post(
-                    `${serverUrl}/api/jwt`,
-                    { email },
-                    { withCredentials: true },
-                )
-                .catch(() => {});
-
-            setLoading(false);
-            toast.success("Welcome back to SportNest!");
-            router.push(redirectPath);
-        } catch (err) {
-            setLoading(false);
-            toast.error(err?.message || "Unable to connect to login service");
+    const handleBookNow = () => {
+        if (!session?.user) {
+            router.push(
+                `/login?redirect=${encodeURIComponent(`/facility/${facility._id}`)}`,
+            );
+            return;
         }
-    };
-
-    const handleGoogleLogin = async () => {
-        try {
-            await authClient.signIn.social({
-                provider: "google",
-                callbackURL: `${window.location.origin}${redirectPath}`,
-            });
-        } catch (err) {
-            toast.error(err?.message || "Google sign-in failed");
-        }
+        router.push(`/facility/${facility._id}`);
     };
 
     return (
-        <div className="relative min-h-[84vh] flex items-center justify-center px-4 py-14 overflow-hidden">
-            <div className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full bg-emerald-500/15 blur-3xl" />
-            <div className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-teal-500/15 blur-3xl" />
+        <motion.div
+            initial={{ opacity: 0, y: 26, scale: 0.98 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: "some" }}
+            transition={{
+                duration: 0.38,
+                delay: glide ? 0 : Math.min(index * 0.05, 0.25),
+                ease: "easeOut",
+            }}
+            whileHover={{ y: -7 }}
+            className={`group relative h-full flex flex-col justify-between rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/90 dark:border-slate-800/90 overflow-hidden shadow-sm hover:border-emerald-500/50 hover:shadow-[0_20px_45px_-15px_rgba(16,185,129,0.3)] transition-all duration-300 ${
+                glide ? "w-[315px] sm:w-[345px] shrink-0" : "w-full"
+            }`}
+        >
+            <div>
+                <div className="relative h-52 w-full overflow-hidden bg-slate-200 dark:bg-slate-800">
+                    <img
+                        src={
+                            facility.image ||
+                            "https://images.unsplash.com/photo-1575361204480-aadea25e6e68?auto=format&fit=crop&w=800&q=80"
+                        }
+                        alt={facility.name}
+                        className="w-full h-full object-cover group-hover:scale-110 transition duration-500 ease-out"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent" />
 
-            <motion.div
-                initial={{ opacity: 0, y: 24, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.45, ease: "easeOut" }}
-                className="relative z-10 w-full max-w-md rounded-3xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 p-8 shadow-xl"
-            >
-                <div className="text-center mb-6">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 mb-3">
-                        <ShieldCheck className="w-3.5 h-3.5" /> Secure Member
-                        Access
-                    </span>
-                    <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                        Login to Your Account
-                    </h1>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                        Book your favorite turf and manage your games
-                    </p>
-                </div>
-
-                <form onSubmit={handleLogin} className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-semibold mb-1.5">
-                            Email
-                        </label>
-                        <input
-                            type="email"
-                            required
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder="Enter your email"
-                            className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-950/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition"
-                        />
+                    <div className="absolute top-3.5 left-3.5 flex items-center gap-1.5">
+                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-slate-950/75 text-emerald-300 backdrop-blur-md border border-emerald-400/25">
+                            {facility.facility_type}
+                        </span>
+                        {Number(facility.booking_count || 0) > 0 && (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200 backdrop-blur-md border border-amber-400/30">
+                                <Sparkles className="w-3 h-3" /> Popular
+                            </span>
+                        )}
                     </div>
 
-                    <div>
-                        <label className="block text-sm font-semibold mb-1.5">
-                            Password
-                        </label>
-                        <div className="relative">
-                            <input
-                                type={showPass ? "text" : "password"}
-                                required
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                placeholder="Enter your password"
-                                className="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-950/60 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-500 transition"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPass(!showPass)}
-                                className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 cursor-pointer"
-                            >
-                                {showPass ? (
-                                    <EyeOff className="w-4 h-4" />
-                                ) : (
-                                    <Eye className="w-4 h-4" />
-                                )}
-                            </button>
+                    <div className="absolute bottom-3.5 right-3.5 px-3.5 py-1.5 rounded-xl bg-slate-950/80 backdrop-blur-md border border-white/15 text-right">
+                        <span className="text-base font-extrabold text-emerald-400">
+                            ${facility.price_per_hour}
+                        </span>
+                        <span className="text-[11px] text-slate-300 font-medium">
+                            /hr
+                        </span>
+                    </div>
+                </div>
+
+                <div className="p-5 space-y-3">
+                    <h3 className="text-lg font-extrabold text-slate-900 dark:text-white line-clamp-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                        {facility.name}
+                    </h3>
+
+                    <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                        <span className="truncate">{facility.location}</span>
+                    </p>
+
+                    {facility.description && (
+                        <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                            {facility.description}
+                        </p>
+                    )}
+
+                    <div className="grid grid-cols-2 gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-xs">
+                        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 font-medium">
+                            <Users className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                            <span>Cap: {facility.capacity}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 font-medium">
+                            <Clock className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                            <span>
+                                {facility.available_slots?.length || 0} slots
+                            </span>
                         </div>
                     </div>
-
-                    <motion.button
-                        whileHover={{ scale: 1.01 }}
-                        whileTap={{ scale: 0.98 }}
-                        type="submit"
-                        disabled={loading}
-                        className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold shadow-md shadow-emerald-600/25 flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
-                    >
-                        <Sparkles className="w-4 h-4" />
-                        <span>{loading ? "Logging in..." : "Login"}</span>
-                    </motion.button>
-                </form>
-
-                <div className="my-5 flex items-center gap-3">
-                    <div className="h-px bg-slate-200 dark:bg-slate-800 flex-1" />
-                    <span className="text-xs text-slate-400 uppercase">or</span>
-                    <div className="h-px bg-slate-200 dark:bg-slate-800 flex-1" />
                 </div>
+            </div>
 
-                <motion.button
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.98 }}
+            <div className="px-5 pb-5 pt-1">
+                <button
                     type="button"
-                    onClick={handleGoogleLogin}
-                    className="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-950/50 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold text-sm flex items-center justify-center gap-2.5 transition cursor-pointer"
+                    onClick={handleBookNow}
+                    className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-bold flex items-center justify-center gap-1.5 shadow-md shadow-emerald-600/20 hover:shadow-emerald-600/35 transition cursor-pointer"
                 >
-                    <FcGoogle className="w-5 h-5" />
-                    Continue with Google
-                </motion.button>
-
-                <p className="text-center text-sm text-slate-600 dark:text-slate-400 mt-6">
-                    New to SportNest?{" "}
-                    <Link
-                        href="/register"
-                        className="text-emerald-600 font-semibold hover:underline"
-                    >
-                        Create an account
-                    </Link>
-                </p>
-            </motion.div>
-        </div>
-    );
-}
-
-export default function LoginPage() {
-    return (
-        <Suspense
-            fallback={
-                <div className="min-h-[60vh] flex items-center justify-center">
-                    Loading...
-                </div>
-            }
-        >
-            <LoginForm />
-        </Suspense>
+                    <span>Book Now</span>
+                    <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                </button>
+            </div>
+        </motion.div>
     );
 }
